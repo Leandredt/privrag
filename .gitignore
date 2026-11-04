@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets and local config
+.env
+
+# Data and results (datasets are downloaded, never committed)
+data/
+results/*.json
+*.npy
+*.bin
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

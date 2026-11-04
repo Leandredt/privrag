@@ -1,0 +1,27 @@
+# 0001 — CKKS with TenSEAL for encrypted scoring
+
+**Status:** accepted (November 2026)
+
+## Context
+
+Scoring = dot products between one query vector (64–128 floats) and thousands of
+document vectors. Candidates: CKKS (TenSEAL, OpenFHE), BFV (exact integers), TFHE (Zama).
+
+## Decision
+
+CKKS through TenSEAL 0.3.18.
+
+## Reasons
+
+- CKKS handles real numbers natively and packs 4,096 values per ciphertext (N = 8192).
+- One plaintext × ciphertext multiplication per query: depth 1, no bootstrapping.
+- TenSEAL offers `matmul` (encrypted vector × plaintext matrix) and ships Apple Silicon
+  wheels; measured error ≈ 1e-7, rankings unchanged.
+- TFHE (Zama) is one value per ciphertext and suited to comparisons, not large dot
+  products: kept for an optional encrypted top-k.
+
+## Consequences
+
+- Corpus split into blocks of ≤ 4,096 documents (TenSEAL returns wrong results beyond).
+- 35 MB public context per session (Galois keys).
+- OpenFHE kept as a comparison point in S5.
