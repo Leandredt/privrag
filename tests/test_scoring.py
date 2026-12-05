@@ -32,6 +32,24 @@ def test_encrypted_scores_match_plaintext_across_blocks(ctx, rng):
     assert list(top_k(scores, 10)) == list(top_k(expected, 10))
 
 
+def test_dim_not_dividing_slots_scores_correctly(ctx, rng):
+    """dim 100 does not divide 4,096: full blocks of 4,096 rows would be wrong."""
+    docs = normalize(rng.normal(size=(4096, 100)))
+    query = normalize(rng.normal(size=100))
+    scorer = EncryptedScorer(docs)
+    blocks = scorer.score(encrypt_vector(ctx, query))
+    scores = join_block_scores([decrypt_vector(b) for b in blocks], len(docs))
+    assert np.abs(scores - plaintext_scores(docs, query)).max() < 1e-4
+
+
+def test_max_block_size_depends_on_dim(rng):
+    slots = DEFAULT_PARAMS.slots
+    assert EncryptedScorer(rng.normal(size=(10, 128))).block_size == slots
+    assert EncryptedScorer(rng.normal(size=(10, 384))).block_size == slots - 384 + 1
+    with pytest.raises(ValueError):
+        EncryptedScorer(rng.normal(size=(10, 384)), block_size=slots - 384 + 2)
+
+
 def test_block_size_above_slots_is_refused(rng):
     with pytest.raises(ValueError):
         EncryptedScorer(rng.normal(size=(10, 8)), block_size=DEFAULT_PARAMS.slots + 1)

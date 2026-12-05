@@ -37,7 +37,8 @@ is known (Shor does not apply). Recorded ciphertexts stay protected.
    a secret key (tested).
 2. The server never sees decrypted values. This also avoids the passive key-recovery
    attack on CKKS when decryption results are shared (Li & Micciancio, Eurocrypt 2021).
-3. Block size ≤ slot count, otherwise TenSEAL silently returns wrong scores (tested).
+3. Block size ≤ slot count, and ≤ `slots - dim + 1` when the dimension does not divide the
+   slot count; otherwise TenSEAL silently returns wrong scores (tested).
 
 ## Known limitations
 

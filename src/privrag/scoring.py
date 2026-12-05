@@ -4,11 +4,16 @@ Embeddings are L2-normalised, so the dot product equals the cosine similarity.
 
 Encrypted path (server side): ``Enc(q) x D_block^T`` with TenSEAL ``matmul``
 (encrypted vector x plaintext matrix). One ciphertext holds at most N/2 slots, so
-the corpus is split into blocks of at most ``params.slots`` documents.
+the corpus is split into blocks.
 
-Warning, measured with TenSEAL 0.3.18: ``matmul`` with an output larger than the
-slot count does NOT raise, it silently returns wrong values. The block size is
-therefore validated here and covered by a test.
+Warning, measured with TenSEAL 0.3.18: ``matmul`` silently returns wrong values,
+without raising, in two cases:
+
+- the output (documents per block) is larger than the slot count;
+- the dimension does not divide the slot count (e.g. 100 or 384 for 4,096 slots)
+  and the block has more than ``slots - dim + 1`` documents.
+
+The block size is therefore validated here and covered by tests.
 """
 
 from __future__ import annotations
@@ -57,15 +62,15 @@ class EncryptedScorer:
         self.docs = np.asarray(self.docs, dtype=float)
         if self.docs.ndim != 2:
             raise ValueError("docs must be a 2-D array (n_docs, dim)")
-        if self.block_size is None:
-            self.block_size = self.params.slots
-        if not 0 < self.block_size <= self.params.slots:
-            raise ValueError(
-                f"block_size={self.block_size} must be in [1, {self.params.slots}] "
-                "(TenSEAL matmul returns wrong values beyond the slot count)"
-            )
         if self.dim > self.params.slots:
             raise ValueError(f"embedding dim {self.dim} exceeds {self.params.slots} slots")
+        if self.block_size is None:
+            self.block_size = self.max_block_size
+        if not 0 < self.block_size <= self.max_block_size:
+            raise ValueError(
+                f"block_size={self.block_size} must be in [1, {self.max_block_size}] "
+                f"for dim {self.dim} (TenSEAL matmul returns wrong values beyond it)"
+            )
         # Cache the transposed blocks as Python lists (TenSEAL's matmul input format).
         # TODO(S5): pre-encode as plaintexts to avoid re-encoding at each query.
         self._blocks = [
@@ -80,6 +85,12 @@ class EncryptedScorer:
     @property
     def dim(self) -> int:
         return int(self.docs.shape[1])
+
+    @property
+    def max_block_size(self) -> int:
+        """Largest number of documents ``matmul`` scores correctly for this dim."""
+        slots = self.params.slots
+        return slots if slots % self.dim == 0 else slots - self.dim + 1
 
     @property
     def n_blocks(self) -> int:

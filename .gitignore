@@ -13,7 +13,7 @@ dist/
 .env
 
 # Data and results (datasets are downloaded, never committed)
-data/
+/data/
 results/*.json
 *.npy
 *.bin

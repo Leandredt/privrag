@@ -4,8 +4,9 @@ Default model: ``sentence-transformers/all-MiniLM-L6-v2`` (384 dims, English).
 For French content: ``intfloat/multilingual-e5-small`` (384 dims; it expects the
 prefixes "query: " / "passage: ").
 
-PCA to 64-128 dims keeps the encrypted query small and the scoring fast. Vectors
-are re-normalised after PCA so that dot product = cosine.
+The reference configuration keeps all 384 dims (docs/decisions/0004). PCA to 128 or 64
+dims is faster but loses quality; vectors are re-normalised after it so that
+dot product = cosine.
 """
 
 from __future__ import annotations

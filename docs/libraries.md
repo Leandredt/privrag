@@ -22,6 +22,11 @@ repository; "to verify" means documented upstream but not yet tested here.
     values** (error ≈ 4 at 4,097 outputs, ≈ 25 at 6,000). Hence blocks of ≤ 4,096
     documents, enforced in `EncryptedScorer` and covered by
     `test_tenseal_matmul_is_silently_wrong_beyond_slots`.
+  - `matmul` also **returns wrong values without raising when the dimension does not divide
+    the slot count** (e.g. 100 or 384 for 4,096 slots): every output position beyond
+    `slots - dim` is wrong (error 1e-3 to 0.3). Blocks are capped at `slots - dim + 1`
+    documents in that case. Found on SciFact at 384 dimensions (December 2026), covered by
+    `test_dim_not_dividing_slots_scores_correctly`.
   - Galois keys make the public context ≈ 35 MB: send it once per session.
 - **Pitfalls (upstream docs):** Docker images unmaintained since v0.3.4 (2021); source
   build fails with AppleClang ≥ 17 (use the wheel) and with CMake ≥ 4 without
@@ -59,7 +64,7 @@ repository; "to verify" means documented upstream but not yet tested here.
 | Library | Use | Notes |
 |---|---|---|
 | sentence-transformers | Local embeddings | `all-MiniLM-L6-v2` (384 d, English); `intfloat/multilingual-e5-small` (384 d, needs "query: " / "passage: " prefixes). Uses `mps` on Apple Silicon. |
-| scikit-learn | PCA 384 → 64–128 | Fitted on the corpus, applied to queries; re-normalise after PCA. |
+| scikit-learn | Optional PCA 384 → 128 / 64 | Fitted on the corpus, applied to queries; re-normalise after PCA. |
 | BEIR | Datasets + qrels | SciFact 5K docs / 300 queries, NFCorpus 3.6K / 323, ArguAna 8.67K / 1,406, FiQA 57K / 648. |
 | Postgres 16 + pgvector | Storage, plaintext baseline | Image `pgvector/pgvector:pg16`. pgvector's index cannot serve the encrypted path: the server scans blocks itself. |
 | psycopg 3 + `pgvector` (Python) | DB access | `register_vector` adapts NumPy arrays. |

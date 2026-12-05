@@ -35,8 +35,8 @@ Ring-LWE : le projet est post-quantique par construction. Détails : [docs/](doc
 | Milestone | Content | Status |
 |---|---|---|
 | S1 | Scoping, install, go/no-go on encrypted scoring | **Done** — `privrag-check` returns GO |
-| S2 | Plaintext pipeline: BEIR data, embeddings, Postgres/pgvector, baseline metrics | Next |
-| S3 | Encrypted scoring at 128-bit security, accuracy vs plaintext | Core working (tests pass) |
+| S2 | Plaintext pipeline: BEIR data, embeddings, Postgres/pgvector, baseline metrics | Baseline measured on SciFact; Postgres ingestion pending |
+| S3 | Encrypted scoring at 128-bit security, accuracy vs plaintext | **Done on SciFact** (results below) |
 | S4 | Access-pattern leakage: private document fetch (cluster download / PIR) | Planned |
 | S5 | Benchmarks (docs vs latency, sizes, quality); bonus: OpenFHE, TFHE top-k | Planned |
 | S6 | Demo (client view vs server view), report, video | Planned |
@@ -53,6 +53,30 @@ First measurements (`privrag-check`, Linux x86-64 cloud VM, 1 thread, d = 64):
 Public context (public key + Galois keys, sent once per session): **35.3 MB**.
 Encrypted query: **332 KB**. To be re-measured on the target machine (Apple Silicon).
 
+## Results on SciFact
+
+5,183 documents, 300 test queries, `all-MiniLM-L6-v2` (title + text), PCA fitted on the
+corpus below 384 dimensions. Apple M4 Pro, macOS, Python 3.12, TenSEAL 0.3.18.
+
+| Dim | nDCG@10 plain | Recall@10 plain | nDCG@10 encrypted | Recall@10 encrypted | Identical top-10 | s/query | Scoring 10,000 docs |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 384 | 0.6451 | 0.7833 | 0.6451 | 0.7833 | 100% | 1.02 | 1.22 s |
+| 128 | 0.6107 | 0.7577 | 0.6107 | 0.7577 | 100% | 0.29 | 0.38 s |
+| 64 | 0.5404 | 0.6909 | 0.5404 | 0.6909 | 100% | 0.15 | 0.19 s |
+
+*s/query* is end to end through the client SDK and the FastAPI server **in process** (no
+network): encryption, scoring, serialisation, decryption. *Scoring 10,000 docs* is server
+scoring only, on random vectors (`privrag-check`). Reproduce with:
+
+```bash
+make install-all
+python scripts/evaluate.py --encrypted
+python -m privrag.check --dim 128 --sizes 10000
+```
+
+**384 dimensions (no PCA) is the reference configuration**
+([decision 0004](docs/decisions/0004-reference-dimension-384.md)).
+
 ## How it works
 
 ```mermaid
@@ -62,7 +86,7 @@ sequenceDiagram
     participant S as Server (public context only)
     participant DB as Postgres + pgvector
     C->>S: public context (public + Galois keys, no secret key)
-    Note over C: embed question locally, PCA, L2-normalise
+    Note over C: embed question locally (384 dims), L2-normalise
     C->>S: Enc(q)  (CKKS ciphertext)
     DB-->>S: document embeddings (plaintext blocks of ≤ 4,096)
     Note over S: Enc(q) × Dᵀ per block (plaintext × ciphertext)
@@ -130,7 +154,7 @@ print(client.search(normalize(np.random.randn(64)), k=5))
 | HE (comparison, S5) | [OpenFHE](https://github.com/openfheorg/openfhe-development) | Second CKKS implementation, scheme switching |
 | HE (bonus) | [Concrete ML / TFHE-rs](https://github.com/zama-ai) | TFHE for encrypted comparisons / top-k |
 | Embeddings | [sentence-transformers](https://www.sbert.net/) | Local embeddings (MiniLM, multilingual-e5) |
-| Reduction | scikit-learn | PCA to 64–128 dims |
+| Reduction | scikit-learn | Optional PCA to 128 / 64 dims (comparison runs) |
 | Storage | Postgres 16 + [pgvector](https://github.com/pgvector/pgvector) | Corpus, embeddings, plaintext baseline |
 | API | FastAPI + Uvicorn | Encrypted scoring server |
 | Evaluation | [BEIR](https://github.com/beir-cellar/beir) | Datasets with relevance judgments, nDCG@10 |
@@ -152,8 +176,10 @@ src/privrag/
   embeddings.py      sentence-transformers + PCA
   data/beir.py       BEIR loader
   eval/metrics.py    nDCG@k, Recall@k, top-k overlap
+  eval/retrieval.py  evaluation loop shared by plaintext and encrypted paths
   storage/postgres.py  pgvector storage (S2)
   check.py           S1 go/no-go benchmark (`privrag-check`)
+scripts/evaluate.py  retrieval quality on BEIR, plaintext vs encrypted
 tests/               CKKS, scoring, metrics, end-to-end client/server
 db/init.sql          schema (pgvector)
 docs/                threat model, libraries, roadmap, related work, decisions
@@ -169,7 +195,7 @@ docs/                threat model, libraries, roadmap, related work, decisions
 
 ## Limitations (honest list)
 
-- Retrieval quality is bounded by the embedding model and by PCA; encryption itself adds
+- Retrieval quality is bounded by the embedding model (and by PCA when used); encryption itself adds
   ~1e-7 error, which does not change rankings.
 - Latency is in seconds, not milliseconds, and grows linearly with the corpus.
 - The Galois keys (35 MB) make the first request heavy.
