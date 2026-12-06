@@ -20,7 +20,7 @@ def make_context(params: CKKSParams = DEFAULT_PARAMS) -> ts.Context:
     """Create a full (private) CKKS context on the client, with Galois keys.
 
     Galois keys are required by ``dot`` and ``matmul`` (they use slot rotations).
-    They are large (about 35 MB at N = 8192) and are sent once per session.
+    They are large (about 19 MB at N = 8192) and are sent once per session.
     """
     ctx = ts.context(
         ts.SCHEME_TYPE.CKKS,

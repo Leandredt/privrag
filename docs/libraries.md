@@ -14,8 +14,8 @@ repository; "to verify" means documented upstream but not yet tested here.
   matrix), `Context.make_context_public`, serialisation of contexts and vectors.
 - **Install:** `pip install tenseal`. Wheels for Python 3.11–3.14 on Linux (x86-64,
   aarch64), Windows x64 and **macOS 14+ on Apple Silicon**. No wheel for Intel Macs.
-- **Parameters:** N = 8192 (4,096 slots), modulus chain [60, 40, 40, 60] = 200 bits,
-  scale 2^40. 200 ≤ 218 bits, the bound of the HomomorphicEncryption.org standard for
+- **Parameters:** N = 8192 (4,096 slots), modulus chain [60, 40, 60] = 160 bits,
+  scale 2^40 (decision 0005). 160 ≤ 218 bits, the bound of the HomomorphicEncryption.org standard for
   128-bit security at N = 8192. SEAL rejects insecure parameters by default.
 - **Pitfalls (verified):**
   - `matmul` whose output exceeds the slot count **does not raise and returns wrong
@@ -27,7 +27,7 @@ repository; "to verify" means documented upstream but not yet tested here.
     `slots - dim` is wrong (error 1e-3 to 0.3). Blocks are capped at `slots - dim + 1`
     documents in that case. Found on SciFact at 384 dimensions (December 2026), covered by
     `test_dim_not_dividing_slots_scores_correctly`.
-  - Galois keys make the public context ≈ 35 MB: send it once per session.
+  - Galois keys make the public context ≈ 19 MB: send it once per session.
 - **Pitfalls (upstream docs):** Docker images unmaintained since v0.3.4 (2021); source
   build fails with AppleClang ≥ 17 (use the wheel) and with CMake ≥ 4 without
   `CMAKE_POLICY_VERSION_MINIMUM=3.5`; no bootstrapping (not needed here).

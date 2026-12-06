@@ -2,23 +2,39 @@
 
 Une entrée par séance, la plus récente en haut.
 
-## État actuel (2026-12-03)
+## État actuel (2026-12-06)
 
 | Porte | État |
 |---|---|
 | G0 | Partie technique franchie ; validation du sujet par le prof en attente |
 | G1 | Franchie : baseline SciFact mesurée et inscrite dans le README |
-| G2 | Critères tenus : top-10 identique sur 300 requêtes, écart nDCG@10 nul, 10 000 documents en 1,22 s au plus |
+| G2 | Critères tenus : top-10 identique sur 300 requêtes, écart nDCG@10 nul, 10 000 documents en 0,53 s (384 dim.) |
 | G3 à G5 | Non commencées |
 
 Restent dans les phases 1 et 2 : ingestion Postgres (`scripts/ingest.py`, test de
 `storage/postgres.py`), mesure séparée des temps client et serveur et des tailles, pré-encodage
-des blocs, essai de la chaîne [60, 40, 60], fiche de décision sur les paramètres, notes CKKS.
+des blocs, notes CKKS. ADR 0005 appliqué.
 
-**Prochaine action :** fiche de décision sur les paramètres CKKS (N, modules, échelle, essai
-de la chaîne [60, 40, 60]).
+**Prochaine action :** ingestion Postgres (`scripts/ingest.py`) ou phase 3 (fuite du motif
+d'accès), selon la date de rendu.
 
 **Points ouverts :** date de rendu, taille du groupe, format attendu, validation du sujet.
+
+## 2026-12-06 : paramètres CKKS
+
+- `scripts/bench_params.py` : compare quatre jeux de paramètres (10 000 documents aléatoires,
+  384 dimensions, 20 requêtes).
+- [ADR 0005](../decisions/0005-ckks-parameters.md) : N = 8192, [60, 40, 60].
+  Même erreur (3,2e-08), contexte public 35,3 → 18,6 Mo, scoring 1,68 → 1,22 s.
+  N = 4096 exclu (20 % de top-10 identiques), N = 16384 sans gain.
+- ADR 0005 accepté par Leandre et appliqué dans `config.py`.
+- `make check` : GO, contexte public 18,6 Mo, requête 235 Ko. `make test` : 16 réussis.
+- SciFact rejoué (300 requêtes) : nDCG@10 et Recall@10 inchangés en 384, 128 et 64 ;
+  100 % de top-10 identiques ; 0,35 s/requête en 384 (contre 1,02 s le 3 décembre, conditions
+  non comparables). 10 000 documents : 0,53 s en 384, 0,16 s en 128, 0,09 s en 64.
+- README : tableau de résultats, tailles, `OWNER` remplacé par `Leandredt`.
+- Récapitulatif des choix : `rapport-decisions.md` (local, non versionné).
+- Incident `.venv` caché revenu ; même correctif. `make lint` : réussi.
 
 ## 2026-12-05 : dimension de référence
 

@@ -25,7 +25,7 @@ class PrivRAGClient:
         self.session_id: str | None = None
 
     def open_session(self) -> str:
-        """Send the public context (about 35 MB with Galois keys, once per session)."""
+        """Send the public context (about 19 MB with Galois keys, once per session)."""
         resp = self.http.post("/v1/session", content=public_context_bytes(self.ctx))
         resp.raise_for_status()
         self.session_id = resp.json()["session_id"]

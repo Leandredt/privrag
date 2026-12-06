@@ -9,17 +9,17 @@ from dataclasses import dataclass, field
 class CKKSParams:
     """CKKS encryption parameters.
 
-    Defaults follow the TenSEAL documentation example:
+    Chosen in decision 0005 (docs/decisions/0005-ckks-parameters.md):
     - ``poly_modulus_degree`` N = 8192 gives N/2 = 4096 slots per ciphertext.
-    - ``coeff_mod_bit_sizes`` sums to 200 bits, below the 218-bit bound that the
-      HomomorphicEncryption.org standard allows for 128-bit security at N = 8192.
+    - ``coeff_mod_bit_sizes`` [60, 40, 60] sums to 160 bits, below the 218-bit bound that
+      the HomomorphicEncryption.org standard allows for 128-bit security at N = 8192.
       SEAL refuses insecure parameter sets by default.
-    - One multiplicative level is enough for scoring (plaintext x ciphertext, then
-      rescale), so no bootstrapping is needed.
+    - Scoring needs one multiplicative level (plaintext x ciphertext, then rescale): a
+      single 40-bit middle prime is enough, and no bootstrapping is needed.
     """
 
     poly_modulus_degree: int = 8192
-    coeff_mod_bit_sizes: tuple[int, ...] = field(default=(60, 40, 40, 60))
+    coeff_mod_bit_sizes: tuple[int, ...] = field(default=(60, 40, 60))
     global_scale_bits: int = 40
 
     @property

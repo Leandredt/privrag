@@ -1,6 +1,6 @@
 # PrivRAG — private retrieval for RAG with homomorphic encryption
 
-[![CI](https://github.com/OWNER/privrag/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/privrag/actions/workflows/ci.yml)
+[![CI](https://github.com/Leandredt/privrag/actions/workflows/ci.yml/badge.svg)](https://github.com/Leandredt/privrag/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -41,17 +41,18 @@ Ring-LWE : le projet est post-quantique par construction. Détails : [docs/](doc
 | S5 | Benchmarks (docs vs latency, sizes, quality); bonus: OpenFHE, TFHE top-k | Planned |
 | S6 | Demo (client view vs server view), report, video | Planned |
 
-First measurements (`privrag-check`, Linux x86-64 cloud VM, 1 thread, d = 64):
+Go/no-go (`privrag-check`, Apple M4 Pro, random vectors, d = 64):
 
 | Documents | Blocks | Server scoring time | Max error vs NumPy |
 |---:|---:|---:|---:|
-| 1,000 | 1 | 0.31 s | 5.5e-08 |
-| 4,096 | 1 | 0.37 s | 6.6e-08 |
-| 10,000 | 3 | 1.11 s | 6.5e-08 |
-| 20,000 | 5 | 1.84 s | 6.2e-08 |
+| 1,000 | 1 | 0.035 s | 5.4e-08 |
+| 4,096 | 1 | 0.044 s | 6.5e-08 |
+| 10,000 | 3 | 0.138 s | 6.4e-08 |
 
-Public context (public key + Galois keys, sent once per session): **35.3 MB**.
-Encrypted query: **332 KB**. To be re-measured on the target machine (Apple Silicon).
+CKKS parameters: N = 8192, modulus chain [60, 40, 60], scale 2^40, 128-bit security
+([decision 0005](docs/decisions/0005-ckks-parameters.md)).
+Public context (public key + Galois keys, sent once per session): **18.6 MB**.
+Encrypted query: **235 KB**.
 
 ## Results on SciFact
 
@@ -60,9 +61,9 @@ corpus below 384 dimensions. Apple M4 Pro, macOS, Python 3.12, TenSEAL 0.3.18.
 
 | Dim | nDCG@10 plain | Recall@10 plain | nDCG@10 encrypted | Recall@10 encrypted | Identical top-10 | s/query | Scoring 10,000 docs |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 384 | 0.6451 | 0.7833 | 0.6451 | 0.7833 | 100% | 1.02 | 1.22 s |
-| 128 | 0.6107 | 0.7577 | 0.6107 | 0.7577 | 100% | 0.29 | 0.38 s |
-| 64 | 0.5404 | 0.6909 | 0.5404 | 0.6909 | 100% | 0.15 | 0.19 s |
+| 384 | 0.6451 | 0.7833 | 0.6451 | 0.7833 | 100% | 0.35 | 0.53 s |
+| 128 | 0.6107 | 0.7577 | 0.6107 | 0.7577 | 100% | 0.11 | 0.16 s |
+| 64 | 0.5404 | 0.6909 | 0.5404 | 0.6909 | 100% | 0.06 | 0.09 s |
 
 *s/query* is end to end through the client SDK and the FastAPI server **in process** (no
 network): encryption, scoring, serialisation, decryption. *Scoring 10,000 docs* is server
@@ -71,7 +72,7 @@ scoring only, on random vectors (`privrag-check`). Reproduce with:
 ```bash
 make install-all
 python scripts/evaluate.py --encrypted
-python -m privrag.check --dim 128 --sizes 10000
+python -m privrag.check --dim 384 --sizes 10000
 ```
 
 **384 dimensions (no PCA) is the reference configuration**
@@ -115,7 +116,7 @@ Requirements: Python 3.11+ (TenSEAL ships wheels for Linux, Windows and macOS 14
 Silicon), Docker for Postgres.
 
 ```bash
-git clone https://github.com/OWNER/privrag.git && cd privrag
+git clone https://github.com/Leandredt/privrag.git && cd privrag
 python -m venv .venv && source .venv/bin/activate
 make install          # core: numpy + tenseal + dev tools
 make check            # S1 go/no-go: encrypted scoring vs NumPy
@@ -198,7 +199,7 @@ docs/                threat model, libraries, roadmap, related work, decisions
 - Retrieval quality is bounded by the embedding model (and by PCA when used); encryption itself adds
   ~1e-7 error, which does not change rankings.
 - Latency is in seconds, not milliseconds, and grows linearly with the corpus.
-- The Galois keys (35 MB) make the first request heavy.
+- The Galois keys (19 MB) make the first request heavy.
 - Fetching the chosen documents currently reveals which ones were chosen (fixed in S4).
 - The corpus is visible to the server by design.
 

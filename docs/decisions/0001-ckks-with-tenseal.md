@@ -24,5 +24,6 @@ CKKS through TenSEAL 0.3.18.
 
 - Corpus split into blocks of ≤ 4,096 documents (TenSEAL returns wrong results beyond),
   and of ≤ 4,097 − d when the dimension d does not divide 4,096 (same silent failure).
-- 35 MB public context per session (Galois keys).
+- Public context sent once per session (Galois keys): 35 MB with the initial chain
+  [60, 40, 40, 60], 19 MB with [60, 40, 60] (decision 0005).
 - OpenFHE kept as a comparison point in S5.
